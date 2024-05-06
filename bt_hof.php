@@ -190,7 +190,6 @@ if ($rightToAdmin) { // Determine la taille, en %, des colonnes du menu
     $rowWidth = 14;
 }
 ?>
-<script src="http://www.ogsteam.besaba.com/js/stat.js" type="text/javascript"> </script>
 
 <form style='margin:0px;padding:0px;' action="" method="POST">
     <select name="GroupBthof" onchange="this.form.submit();">
@@ -610,7 +609,7 @@ switch ($pub_subaction) {
                     <td style='background-color : #273234;'>
                         <ul>
                             <li>Mise en place de l'affichage par onglets avec idée d' Oliwan.</li>
-                            <li>Ajout des Gifs Ogame des bâtiments, technologies, défense en se basant sur le skin indiqué dans le profil utilisateur (par défaut http://zebulondunet.free.fr/skin/gebaeude/).</li>
+                            <li>Ajout des Gifs Ogame des bâtiments, technologies, défense en se basant sur le skin indiqué dans le profil utilisateur.</li>
                             <li>Ajout de la fonction de création de BBCode.</li>
                             <li>Réorganisation du source (fonctions, tableaux).</li>
                             <li>Première intégration d'informations totaux de production minière par jour.</li>
