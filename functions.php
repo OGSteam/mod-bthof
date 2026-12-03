@@ -107,13 +107,18 @@ function Create_Mine_HOF()
         }
 
         // Récupération des informations sur les mines du joueur
-        $sql = 'SELECT DISTINCT planet_id,planet_name,coordinates,`fields`,' .
-            'temperature_min,temperature_max,Sat,M,C,D,CES,CEF,' .
-            'M_percentage, C_percentage, D_percentage, ' .
-            'CES_percentage, CEF_percentage, Sat_percentage ' .
-            'FROM ' . TABLE_USER_BUILDING .
-            ' WHERE user_id = ' . $user_id . ' and planet_id < 199 ' .
-            'ORDER BY planet_id';
+        $sql = 'SELECT DISTINCT object.`id` AS planet_id, object.`name` AS planet_name,' .
+            " CONCAT(position.`galaxy`, ':', position.`system`, ':', position.`row`) AS coordinates," .
+            ' building.`fields`, building.`temperature_min`, building.`temperature_max`,' .
+            ' building.`Sat`, building.`M`, building.`C`, building.`D`, building.`CES`, building.`CEF`,' .
+            ' building.`M_percentage`, building.`C_Percentage` AS C_percentage, building.`D_percentage`,' .
+            ' building.`CES_percentage`, building.`CEF_percentage`, building.`Sat_percentage`' .
+            ' FROM ' . TABLE_USER_BUILDING . ' object' .
+            ' INNER JOIN ' . TABLE_GAME_POSITION . ' position ON position.`id` = object.`position_id`' .
+            ' INNER JOIN ' . TABLE_GAME_ASTRO_OBJECT_BUILDING . ' building ON building.`astro_object_id` = object.`id`' .
+            ' INNER JOIN ' . TABLE_USER . ' user ON user.`player_id` = object.`player_id`' .
+            ' WHERE user.`id` = ' . (int)$user_id . " AND object.`type` = 'planet'" .
+            ' ORDER BY object.`id`';
         $quet = $db->sql_query($sql);
         $user_building = array_fill(1, $nb_planet, $planet);
 
@@ -750,11 +755,11 @@ function find_real_nb_planete_user($user_id)
 {
     global $db;
 
-    $request  =  "SELECT count(planet_id) ";
-    $request .= " FROM " . TABLE_USER_BUILDING;
-    $request .= " WHERE user_id = " . $user_id;
-    $request .= " AND planet_id < 199 ";
-    $request .= " ORDER BY planet_id";
+    $request  = "SELECT COUNT(*)";
+    $request .= " FROM " . TABLE_USER_BUILDING . " object";
+    $request .= " INNER JOIN " . TABLE_USER . " user ON user.`player_id` = object.`player_id`";
+    $request .= " WHERE user.`id` = " . (int)$user_id;
+    $request .= " AND object.`type` = 'planet'";
 
     $result = $db->sql_query($request);
     //result is alway an (1,1)array even if user_id doesn't exist

@@ -155,7 +155,7 @@ if ($server_config['ddr'] == 1) {
 }
 //Vérification présence dock spatial
 $dockEnable = 1;
-$sql1 = "SHOW COLUMNS FROM " . TABLE_USER_BUILDING . " WHERE field='Dock'";
+$sql1 = "SHOW COLUMNS FROM " . TABLE_GAME_ASTRO_OBJECT_BUILDING . " WHERE field='Dock'";
 $result = $db->sql_query($sql1);
 if ($db->sql_numrows($result) == 0) {
     $dockEnable = 0;
