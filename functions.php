@@ -124,14 +124,34 @@ function Create_Mine_HOF()
 
         // Boucle sur les systèmes d'un joueur
         while ($row = $db->sql_fetch_assoc($quet)) {
-            $production_CES = ($row['CES_percentage'] / 100) * floor(production("CES", $row['CES'], $off_ingenieur));
-            $production_CEF = ($row['CEF_percentage'] / 100) * floor(production("CEF", $row['CEF'], $off_ingenieur, $row['temperature_max'], $NRJ));
-            $production_SAT = ($row['Sat_percentage'] / 100) * floor(production_sat($row['temperature_min'], $row['temperature_max'], $off_ingenieur)) * $row['Sat'];
+            // Use modern production helpers to compute energy production
+            $tmp_player = array('off_ingenieur' => $off_ingenieur, 'off_geologue' => 0, 'off_full' => 0, 'class' => 'none');
+            $tmp_tech = array('NRJ' => $NRJ, 'Plasma' => $plasma);
+            $tmp_srv = array('speed_uni' => 1);
+
+            $prod_ces_tmp = ogame_production_building('CES', array('CES' => (int)$row['CES']), $tmp_tech, $tmp_player, $tmp_srv);
+            $production_CES = ($row['CES_percentage'] / 100) * floor($prod_ces_tmp['NRJ'] ?? 0);
+
+            $prod_cef_tmp = ogame_production_building('CEF', array('CEF' => (int)$row['CEF'], 'temperature_max' => (int)$row['temperature_max']), $tmp_tech, $tmp_player, $tmp_srv);
+            $production_CEF = ($row['CEF_percentage'] / 100) * floor($prod_cef_tmp['NRJ'] ?? 0);
+
+            $prod_sat_tmp = ogame_production_building('SAT', array('SAT' => (int)$row['Sat'], 'temperature_max' => (int)$row['temperature_max']), $tmp_tech, $tmp_player, $tmp_srv);
+            $production_SAT = ($row['Sat_percentage'] / 100) * floor(($prod_sat_tmp['NRJ'] ?? 0)) * $row['Sat'];
             $prod_energie   = $production_CES + $production_CEF + $production_SAT;
 
-            $consommation_M = ($row['M_percentage'] / 100) * ceil(consumption("M", $row['M']));
-            $consommation_C = ($row['C_percentage'] / 100) * ceil(consumption("C", $row['C']));
-            $consommation_D = ($row['D_percentage'] / 100) * ceil(consumption("D", $row['D']));
+            // Map legacy consumption(building, level) semantics via ogame_production_building
+            $tmp_srv = array('speed_uni' => 1);
+            $tmp_player = array('off_ingenieur' => 0, 'off_geologue' => 0, 'off_full' => 0, 'class' => 'none');
+            $tmp_tech_zero = array('NRJ' => 0, 'Plasma' => 0);
+
+            $cons_M_res = ogame_production_building('M', array('M' => (int)$row['M']), $tmp_tech_zero, $tmp_player, $tmp_srv);
+            $consommation_M = ($row['M_percentage'] / 100) * ceil(-($cons_M_res['NRJ'] ?? 0));
+
+            $cons_C_res = ogame_production_building('C', array('C' => (int)$row['C']), $tmp_tech_zero, $tmp_player, $tmp_srv);
+            $consommation_C = ($row['C_percentage'] / 100) * ceil(-($cons_C_res['NRJ'] ?? 0));
+
+            $cons_D_res = ogame_production_building('D', array('D' => (int)$row['D'], 'temperature_max' => (int)$row['temperature_max']), $tmp_tech_zero, $tmp_player, $tmp_srv);
+            $consommation_D = ($row['D_percentage'] / 100) * ceil(-($cons_D_res['NRJ'] ?? 0));
             $cons_energie   = $consommation_M + $consommation_C + $consommation_D;
 
             if ($cons_energie == 0) {
@@ -141,10 +161,21 @@ function Create_Mine_HOF()
             if ($ratio > 1) {
                 $ratio = 1;
             }
-            $metal_heure   = $metal_heure   + floor((production("M", $row['M'], $off_geologue, 0, 0, $plasma) * $ratio));
-            $cristal_heure = $cristal_heure + floor((production("C", $row['C'], $off_geologue, 0, 0, $plasma) * $ratio));
-            $deut_heure    = $deut_heure    + floor((production("D", $row['D'], $off_geologue, $row['temperature_max']) * $ratio));
-            $deut_heure    = $deut_heure - (floor(consumption("CEF", $row['CEF']) * $row['CEF_percentage'] / 100));
+            // Compute per-mine production using modern helper and apply ratio
+            $tmp_player_geo = array('off_geologue' => $off_geologue, 'off_ingenieur' => 0, 'off_full' => 0, 'class' => 'none');
+            $tmp_tech_zero = array('NRJ' => 0, 'Plasma' => $plasma);
+            $srv = array('speed_uni' => 1);
+
+            $prod_m_tmp = ogame_production_building('M', array('M' => (int)$row['M']), $tmp_tech_zero, $tmp_player_geo, $srv);
+            $metal_heure   = $metal_heure   + floor((($prod_m_tmp['M'] ?? 0) * $ratio));
+
+            $prod_c_tmp = ogame_production_building('C', array('C' => (int)$row['C']), $tmp_tech_zero, $tmp_player_geo, $srv);
+            $cristal_heure = $cristal_heure + floor((($prod_c_tmp['C'] ?? 0) * $ratio));
+
+            $prod_d_tmp = ogame_production_building('D', array('D' => (int)$row['D'], 'temperature_max' => (int)$row['temperature_max']), $tmp_tech_zero, $tmp_player_geo, $srv);
+            $deut_heure    = $deut_heure    + floor((($prod_d_tmp['D'] ?? 0) * $ratio));
+            $cef_res = ogame_production_building('CEF', array('CEF' => (int)$row['CEF'], 'temperature_max' => (int)$row['temperature_max']), $tmp_tech_zero, $tmp_player, $tmp_srv);
+            $deut_heure    = $deut_heure - (floor((-$cef_res['D'] ?? 0) * $row['CEF_percentage'] / 100));
         }
         $production_joueur[$nplayer] = $user_name;
         $production_metal[$nplayer]     = 24 * $metal_heure;
